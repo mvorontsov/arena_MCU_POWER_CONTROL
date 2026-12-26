@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NUCLEO-G474RE + BOOSTXL-3PHGANINV — поэтапное подключение</title>
+<style>
+:root{--ink:#172434;--muted:#526579;--line:#d7e0ea;--paper:#f4f7fb;--blue:#1267b1;--blue2:#e7f2ff;--green:#16865b;--green2:#e7f7ef;--amber:#b66a00;--amber2:#fff3dc;--red:#b42318;--red2:#fff0ee;--dark:#102033}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}main{max-width:1120px;margin:0 auto;padding:34px 22px 60px}h1{font-size:clamp(28px,4vw,42px);line-height:1.15;margin:0 0 12px}h2{font-size:25px;margin:42px 0 14px}h3{font-size:19px;margin:0 0 8px}.lead{font-size:18px;color:#30455a;max-width:900px}.meta{color:var(--muted);font-size:14px}.card{background:white;border:1px solid var(--line);border-radius:16px;padding:22px;margin:18px 0;box-shadow:0 4px 18px #24384d0a}.warn{border-left:5px solid var(--red);background:var(--red2);padding:15px 18px;border-radius:10px;margin:18px 0}.caution{border-left:5px solid var(--amber);background:var(--amber2);padding:15px 18px;border-radius:10px;margin:18px 0}.good{border-left:5px solid var(--green);background:var(--green2);padding:15px 18px;border-radius:10px;margin:18px 0}svg{width:100%;height:auto;display:block;background:#fbfdff;border:1px solid #e2e9f1;border-radius:12px;margin:14px 0 10px}.box{fill:#fff;stroke:#8fa2b5;stroke-width:2}.boxblue{fill:var(--blue2);stroke:var(--blue);stroke-width:2}.boxgreen{fill:var(--green2);stroke:var(--green);stroke-width:2}.boxamber{fill:var(--amber2);stroke:var(--amber);stroke-width:2}.boxred{fill:var(--red2);stroke:var(--red);stroke-width:2}.wire{stroke:#26384a;stroke-width:3;fill:none}.sig{stroke:var(--blue);stroke-width:4;fill:none}.pwr{stroke:var(--red);stroke-width:4;fill:none}.sense{stroke:var(--green);stroke-width:3;fill:none}.ground{stroke:#526579;stroke-width:2;fill:none;stroke-dasharray:7 5}.dash{stroke-dasharray:8 7}.label{font:600 16px system-ui,sans-serif;fill:var(--ink)}.small{font:14px system-ui,sans-serif;fill:#40556a}.tiny{font:12px system-ui,sans-serif;fill:#506579}.white{fill:#fff}.tag{display:inline-block;padding:3px 9px;border-radius:99px;background:#e8eef5;font-size:13px;font-weight:700;margin-right:5px}.stage{display:grid;grid-template-columns:1fr;gap:8px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}.cols .card{margin:8px 0}table{border-collapse:collapse;width:100%;margin:14px 0}th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}th{background:#edf3f9}code{background:#edf2f7;padding:2px 5px;border-radius:5px;color:#0b4777}ol,ul{padding-left:23px}.smallprint{font-size:14px;color:var(--muted)}a{color:#075fa8}footer{margin-top:40px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:14px}@media(max-width:720px){main{padding:22px 14px 40px}.cols{grid-template-columns:1fr}.card{padding:16px}th,td{padding:8px;font-size:14px}}
+</style>
+</head>
+<body><main>
+<h1>NUCLEO-G474RE + BOOSTXL-3PHGANINV</h1>
+<p class="lead">Поэтапный план: сначала проверить PWM без силовой шины, затем запитать плату при запрещённых переключениях, выполнить маломощный тест и только после проверок включить управление двигателем.</p>
+<div class="warn"><b>Важно:</b> это функциональные схемы, не готовая pin-to-pin распиновка. Для переходника отдельно сверьте конкретные сигналы HRTIM/ADC на NUCLEO-G474RE с контактами BoosterPack BOOSTXL и схемой именно вашей ревизии. TI официально показывает BOOSTXL-3PHGANINV в связке с LaunchPad C2000, а не с Nucleo; прямую установку без проверки не считать совместимостью.</div>
+<div class="caution"><b>Пределы платы:</b> вход BOOSTXL указан как 12–60 В (48 В номинально); 7 А RMS и 10 А пик на фазу. Плата формирует вспомогательные 5 В и 3,3 В из DC-шины. Снятая шина означает, что её буфер и датчики могут быть не запитаны. Перемычку BOOSTXL J6 оставлять снятой, если Nucleo питается по USB.</div>
+
+<h2>Общая карта сигналов</h2>
+<div class="card">
+<svg viewBox="0 0 1000 390" role="img" aria-label="Функциональная схема сигналов Nucleo и BoostXL">
+<defs><marker id="arrB" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0L10 4L0 8Z" fill="#1267b1"/></marker><marker id="arrG" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0L10 4L0 8Z" fill="#16865b"/></marker></defs>
+<rect x="34" y="72" width="245" height="235" rx="14" class="boxblue"/><text x="156" y="105" text-anchor="middle" class="label">NUCLEO-G474RE</text><text x="156" y="133" text-anchor="middle" class="small">STM32G474RET6</text><text x="55" y="177" class="small">HRTIM: 6 PWM-команд</text><text x="55" y="205" class="small">ADC: токи / VDC / OT</text><text x="55" y="233" class="small">GPIO: nPWM_EN, fault</text><text x="55" y="275" class="tiny">USB → ST-LINK / debug</text>
+<rect x="383" y="108" width="220" height="155" rx="14" class="boxamber"/><text x="493" y="141" text-anchor="middle" class="label">Переходник</text><text x="493" y="170" text-anchor="middle" class="small">сверенная распиновка</text><text x="493" y="198" text-anchor="middle" class="small">общая сигнальная GND</text><text x="493" y="229" text-anchor="middle" class="tiny">3,3 В логика; питание не объединять</text>
+<rect x="724" y="60" width="240" height="260" rx="14" class="box"/><text x="844" y="94" text-anchor="middle" class="label">BOOSTXL-3PHGANINV</text><text x="748" y="137" class="small">6 PWM → буфер → LMG5200 ×3</text><text x="748" y="179" class="small">IA / IB / IC → INA240</text><text x="748" y="207" class="small">VDC и VA / VB / VC</text><text x="748" y="235" class="small">nPWM_EN (active low)</text><text x="748" y="281" class="tiny">DC-шина: J4 · мотор: J3</text>
+<path d="M279 145H380" class="sig" marker-end="url(#arrB)"/><text x="330" y="132" text-anchor="middle" class="tiny">6 PWM + enable</text>
+<path d="M603 220H720" class="sense" marker-end="url(#arrG)"/><text x="662" y="207" text-anchor="middle" class="tiny">аналоговые измерения</text>
+<path d="M280 293H720" class="ground"/><text x="500" y="316" text-anchor="middle" class="tiny">общая сигнальная земля (сверить по схеме); J6 не ставить при USB-питании Nucleo</text>
+</svg>
+<p class="smallprint"><b>Направление:</b> шесть PWM и nPWM_EN идут от MCU к инвертору; фазные токи, VDC и температурный статус — обратно. Точные номера выводов здесь намеренно не заданы: их нужно зафиксировать в отдельной таблице по схемам и разводке переходника.</p>
+</div>
+
+<h2>Этап 1 — PWM от Nucleo, силовая часть полностью обесточена</h2>
+<div class="card">
+<svg viewBox="0 0 1000 350" role="img" aria-label="Этап 1: автономная проверка PWM">
+<defs><marker id="a1" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0L10 4L0 8Z" fill="#1267b1"/></marker></defs>
+<rect x="55" y="90" width="245" height="145" rx="14" class="boxblue"/><text x="177" y="126" text-anchor="middle" class="label">NUCLEO-G474RE</text><text x="177" y="159" text-anchor="middle" class="small">USB / ST-LINK</text><text x="177" y="191" text-anchor="middle" class="small">HRTIM PWM × 6</text>
+<rect x="420" y="90" width="250" height="145" rx="14" class="boxamber"/><text x="545" y="126" text-anchor="middle" class="label">Осциллограф</text><text x="545" y="159" text-anchor="middle" class="small">проверка пар PWM</text><text x="545" y="191" text-anchor="middle" class="small">частота / dead time</text>
+<rect x="786" y="68" width="165" height="190" rx="14" class="boxred"/><text x="868" y="108" text-anchor="middle" class="label">BOOSTXL</text><text x="868" y="143" text-anchor="middle" class="small">не подключать</text><text x="868" y="171" text-anchor="middle" class="small">VBUS = 0 В</text><text x="868" y="207" text-anchor="middle" class="tiny">J4 пустой, мотор J3 пустой</text>
+<path d="M300 158H416" class="sig" marker-end="url(#a1)"/><text x="358" y="144" text-anchor="middle" class="tiny">измерять на тестовых точках</text>
+<path d="M671 158H780" class="wire dash"/><text x="725" y="143" text-anchor="middle" class="tiny">не соединять</text>
+<text x="500" y="296" text-anchor="middle" class="small">nPWM_EN удерживать в состоянии OFF; сначала проверить пары AH/AL, BH/BL, CH/CL</text>
+</svg>
+<ol><li>В прошивке задать безопасное состояние выходов при reset: PWM выключены, <code>nPWM_EN = 1</code> (логическая единица — запрещённое состояние).</li><li>Сгенерировать 3 синхронные пары PWM с тестовой частотой; убедиться в комплементарности, dead time и отсутствии импульсов при старте/сбросе.</li><li>Измерять сигналы на выводах Nucleo/переходника. Не подавать сигналы в неподпитанную BOOSTXL: её входные цепи могут получать паразитное питание через I/O.</li></ol>
+</div>
+
+<h2>Этап 2 — питание BOOSTXL, PWM всё ещё запрещены</h2>
+<div class="card">
+<svg viewBox="0 0 1000 380" role="img" aria-label="Этап 2: питание платы без переключения">
+<defs><marker id="a2b" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0L10 4L0 8Z" fill="#1267b1"/></marker><marker id="a2r" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0L10 4L0 8Z" fill="#b42318"/></marker></defs>
+<rect x="45" y="87" width="220" height="155" rx="14" class="boxblue"/><text x="155" y="123" text-anchor="middle" class="label">NUCLEO</text><text x="155" y="156" text-anchor="middle" class="small">USB / ST-LINK</text><text x="155" y="188" text-anchor="middle" class="small">nPWM_EN = 1</text>
+<rect x="373" y="87" width="250" height="155" rx="14" class="box"/><text x="498" y="123" text-anchor="middle" class="label">BOOSTXL</text><text x="498" y="156" text-anchor="middle" class="small">DC input J4 = 12 V</text><text x="498" y="188" text-anchor="middle" class="small">current limit active</text>
+<rect x="744" y="79" width="208" height="170" rx="14" class="boxred"/><text x="848" y="116" text-anchor="middle" class="label">Мост под шиной</text><text x="848" y="150" text-anchor="middle" class="small">12 В уже на ключах</text><text x="848" y="182" text-anchor="middle" class="small">PWM OFF</text><text x="848" y="218" text-anchor="middle" class="tiny">мотор не подключать</text>
+<path d="M265 147H369" class="sig" marker-end="url(#a2b)"/><text x="318" y="134" text-anchor="middle" class="tiny">PWM + GND</text><path d="M623 162H740" class="pwr" marker-end="url(#a2r)"/><text x="681" y="147" text-anchor="middle" class="tiny">J4: 12 В</text>
+<rect x="320" y="290" width="345" height="52" rx="10" class="boxamber"/><text x="492" y="322" text-anchor="middle" class="small">J6 снята · мотор J3 отключён · nPWM_EN = 1</text>
+<path d="M155 242V315H315" class="ground"/><path d="M498 242V286" class="ground"/><text x="790" y="319" text-anchor="middle" class="tiny">Не нулевое VDS: это проверка под 12 В, без переключения</text>
+</svg>
+<ul><li>Подайте на DC-вход J4 нижнее допустимое напряжение — 12 В — с ограничением тока. Мотор на этом шаге не подключать.</li><li>Держите <code>nPWM_EN = 1</code>; проверьте наличие штатных вспомогательных шин по контрольным точкам и измерения VDC/температуры.</li><li>Не ставьте J6, если Nucleo подключена к USB. Не меняйте подключение питания при включённой шине.</li></ul>
+<div class="caution"><b>Важно:</b> даже с запрещёнными PWM на ключах присутствует DC-шина 12 В. Если требуется абсолютный ноль напряжения между силовыми узлами, оставайтесь на этапе 1.</div>
+</div>
+
+<h2>Этап 3 — пробное переключение моста на низком напряжении</h2>
+<div class="card">
+<svg viewBox="0 0 1000 380" role="img" aria-label="Этап 3: запуск моста с низкой шиной">
+<defs><marker id="a3b" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0L10 4L0 8Z" fill="#1267b1"/></marker><marker id="a3r" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0L10 4L0 8Z" fill="#b42318"/></marker></defs>
+<rect x="42" y="82" width="220" height="164" rx="14" class="boxblue"/><text x="152" y="118" text-anchor="middle" class="label">NUCLEO</text><text x="152" y="152" text-anchor="middle" class="small">PWM × 6</text><text x="152" y="184" text-anchor="middle" class="small">nPWM_EN = 0*</text><text x="152" y="220" text-anchor="middle" class="tiny">только после проверок</text>
+<rect x="374" y="82" width="250" height="164" rx="14" class="box"/><text x="499" y="118" text-anchor="middle" class="label">BOOSTXL</text><text x="499" y="152" text-anchor="middle" class="small">J4: 12 В, лимит</text><text x="499" y="184" text-anchor="middle" class="small">мотор J3 отключён</text><text x="499" y="220" text-anchor="middle" class="tiny">OCP не обходить</text>
+<rect x="744" y="82" width="210" height="164" rx="14" class="boxamber"/><text x="849" y="118" text-anchor="middle" class="label">Осциллограф</text><text x="849" y="152" text-anchor="middle" class="small">фазные выходы</text><text x="849" y="184" text-anchor="middle" class="small">только дифф. пробник</text><text x="849" y="220" text-anchor="middle" class="tiny">проверить частоту / форму</text>
+<path d="M262 164H370" class="sig" marker-end="url(#a3b)"/><path d="M624 164H740" class="pwr" marker-end="url(#a3r)"/><text x="316" y="148" text-anchor="middle" class="tiny">команды</text><text x="682" y="148" text-anchor="middle" class="tiny">переключаемый узел</text>
+<text x="500" y="301" text-anchor="middle" class="small">Силовые выходы переключаются; на фазах будут импульсы, не синусоида</text><text x="500" y="331" text-anchor="middle" class="tiny">* Активный низкий enable: разрешать лишь вручную и после проверки failsafe / dead time / токового лимита</text>
+</svg>
+<ol><li>Пока PWM запрещены, измерьте все шесть команд непосредственно на интерфейсе BOOSTXL.</li><li>Убедитесь, что фазные пары не перекрываются, duty ограничен, а аварийный вход/кнопка немедленно выключает PWM.</li><li>Только после этого разрешите буфер. При отключённом моторе проверяйте фазные выходы дифференциальным пробником; не соединяйте заземлённый щуп обычного осциллографа с плавающим узлом фазы.</li><li>Оставьте шину на 12 В с ограничением тока; при любой неожиданной форме сигнала или срабатывании защиты выключите питание.</li></ol>
+</div>
+
+<h2>Этап 4 — мотор и замкнутый контур FOC</h2>
+<div class="card">
+<svg viewBox="0 0 1000 390" role="img" aria-label="Этап 4: полноценная схема управления мотором">
+<defs><marker id="a4b" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0L10 4L0 8Z" fill="#1267b1"/></marker><marker id="a4g" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0L10 4L0 8Z" fill="#16865b"/></marker><marker id="a4r" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0 0L10 4L0 8Z" fill="#b42318"/></marker></defs>
+<rect x="35" y="95" width="215" height="176" rx="14" class="boxblue"/><text x="142" y="130" text-anchor="middle" class="label">NUCLEO</text><text x="142" y="164" text-anchor="middle" class="small">FOC / PI / SVPWM</text><text x="142" y="195" text-anchor="middle" class="small">ADC-synced HRTIM</text><text x="142" y="235" text-anchor="middle" class="tiny">encoder/Hall → MCU</text>
+<rect x="369" y="95" width="240" height="176" rx="14" class="box"/><text x="489" y="130" text-anchor="middle" class="label">BOOSTXL</text><text x="489" y="164" text-anchor="middle" class="small">3 × GaN half-bridge</text><text x="489" y="195" text-anchor="middle" class="small">IA/IB/IC, VDC, OT</text><text x="489" y="235" text-anchor="middle" class="tiny">J4: DC · J3: motor</text>
+<rect x="749" y="104" width="196" height="150" rx="14" class="boxgreen"/><text x="847" y="142" text-anchor="middle" class="label">PMSM / BLDC</text><text x="847" y="179" text-anchor="middle" class="small">U / V / W</text><text x="847" y="213" text-anchor="middle" class="tiny">энкодер/Hall обратно в MCU</text>
+<rect x="361" y="315" width="258" height="48" rx="10" class="boxred"/><text x="490" y="345" text-anchor="middle" class="small">Лаб. БП: 12 В → постепенно выше</text>
+<path d="M250 152H365" class="sig" marker-end="url(#a4b)"/><text x="307" y="137" text-anchor="middle" class="tiny">PWM + enable</text><path d="M369 215H254" class="sense" marker-end="url(#a4g)"/><text x="310" y="237" text-anchor="middle" class="tiny">токи / VDC / OT</text><path d="M609 173H745" class="pwr" marker-end="url(#a4r)"/><text x="677" y="158" text-anchor="middle" class="tiny">3 фазы</text><path d="M748 226C650 290 340 290 250 222" class="sense" marker-end="url(#a4g)"/><text x="500" y="289" text-anchor="middle" class="tiny">датчик положения ротора</text><path d="M489 315V276" class="pwr" marker-end="url(#a4r)"/>
+</svg>
+<ol><li>Подключите мотор при отключённой DC-шине. Проверьте фазировку и, если есть, энкодер/Hall на самом MCU.</li><li>Сначала выполняйте выравнивание/проверку угла ротора и ограниченный токовый режим. Для первого пуска предпочтителен датчик положения: sensorless FOC плохо стартует с нулевой скорости.</li><li>Замкните внутренние PI-контуры Id/Iq, затем добавьте медленный контур скорости. Для поверхностного PMSM начальное задание обычно Id = 0; ограничьте Iq по мотору и плате.</li><li>Поднимайте напряжение и скорость постепенно; следите за фазными токами, VDC, температурой платы, температурой мотора и аппаратной OCP.</li></ol>
+</div>
+
+<h2>Краткий чек-лист перед разрешением PWM</h2>
+<div class="card"><ul>
+<li><b>Распиновка проверена мультиметром</b> от каждого выбранного MCU-пина до правильного контакта интерфейса BOOSTXL; 3,3 В и GND не перепутаны с силовыми линиями.</li>
+<li><b>J6 снята</b> при USB-питании Nucleo; нет второго источника, подающего напряжение на ту же 3,3-В шину.</li>
+<li>На reset, при старте прошивки и аварии <b>PWM отключены</b>; nPWM_EN по умолчанию высокий.</li>
+<li>Проверены шесть PWM, синхронизация периодов, dead time, ограничение duty и атомарное обновление сравнения.</li>
+<li>Нулевые смещения датчиков тока измерены, направления токов подтверждены; значения ADC не выходят за допустимый диапазон STM32.</li>
+<li>Проверены DC-шина, температурный сигнал, аппаратный overcurrent и ручное отключение.</li>
+<li>Первое питание — ограниченный источник и минимально допустимая шина; защиту BOOSTXL не обходить.</li>
+</ul></div>
+<div class="good"><b>Порядок кратко:</b> Nucleo отдельно → PWM на осциллографе → BOOSTXL при 12 В и nPWM_EN=1 → краткий тест переключения при ограниченном токе → мотор и датчик положения → FOC → постепенное увеличение режима.</div>
+<p class="smallprint">Эти схемы показывают функциональные связи, а не разводку конкретного переходника. Прежде чем изготавливать его, нужны точные контакты NUCLEO-G474RE (UM2505 и схема платы) и контакты BoosterPack на BOOSTXL-3PHGANINV (схема TI); разъёмы/ревизии могут отличаться. BOOSTXL рассчитана на вход 12–60 В, а её DC-шина напрямую связана с силовыми полумостами.</p>
+<footer>Источники: <a href="https://www.ti.com/lit/pdf/sluubp1">TI BOOSTXL-3PHGANINV User’s Guide</a> · <a href="https://www.ti.com/lit/pdf/sluray0">TI BOOSTXL-3PHGANINV schematic</a> · <a href="https://www.st.com/resource/en/user_manual/um2505-stm32g4-nucleo64-boards-mb1367-stmicroelectronics.pdf">ST NUCLEO-G474RE User Manual UM2505</a> · <a href="https://www.st.com/resource/en/datasheet/stm32g474qe.pdf">STM32G474 datasheet</a></footer>
+</main></body></html>
